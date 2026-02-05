@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Event-Driven Investing Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #0f2a10;
+      color: #e5e7eb;
+      display: flex;
+      height: 100vh;
+    }
+
+    aside {
+      width: 260px;
+      background: #28152b;
+      padding: 1.5rem;
+      border-right: 1px solid #1e293b;
+    }
+
+    aside h3 {
+      margin-top: 0;
+      color: #ffffff;
+    }
+
+    .event-btn {
+      width: 100%;
+      padding: 0.6rem;
+      margin-bottom: 0.5rem;
+      background: #020617;
+      border: 1px solid #334155;
+      color: #e5e7eb;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .event-btn.active {
+      background: #1e293b;
+      border-color: #38bdf8;
+    }
+
+    main {
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+
+    section {
+      background: #020617;
+      padding: 1.5rem;
+      border-radius: 16px;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1, h2 {
+      color: #fff7f7;
+      margin-top: 0;
+    }
+
+    .stocks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 240px !important;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 0.5rem;
+    }
+
+    .Positive { background: #14532d; }
+    .Negative { background: #7f1d1d; }
+  </style>
+</head>
+
+<body>
+
+<aside>
+  <h3>Eventos</h3>
+  <div id="eventList"></div>
+</aside>
+
+<main>
+  <h1>Portfolio de las empresas seleccionadas para cada evento</h1>
+
+  <section>
+    <h2 id="eventName"></h2>
+    <p id="eventDescription"></p>
+
+    <!-- IMAGEN DEL EVENTO (pon aquí la URL) -->
+  <img id="eventImage" src="" alt="Imagen del evento"
+       style="width:100%; margin-top:1rem; border-radius:12px; display:none;">
+  </section>
+
+  <section>
+    <div class="stocks" id="chartsContainer"></div>
+  </section>
+</main>
+
+<script>
+/* ============================
+   DATA LOCAL (SIN INTERNET)
+============================ */
+
+const localStockData = {
+  UAL: {
+    labels: ["2000-01","2000-02","2000-03","2000-04","2000-05","2000-06","2000-07","2000-08","2000-09","2000-10","2000-11","2000-12"],
+    prices: [65,63,60,58,55,52,50,47,38,30,25,28]
+  },
+  DAL: {
+    labels: ["2000-01","2000-02","2000-03","2000-04","2000-05","2000-06","2000-07","2000-08","2000-09","2000-10","2000-11","2000-12"],
+    prices: [55,54,52,50,48,45,43,40,32,28,26,27]
+  },
+  LMT: {
+    labels: ["2000-01","2000-02","2000-03","2000-04","2000-05","2000-06","2000-07","2000-08","2000-09","2000-10","2000-11","2000-12"],
+    prices: [50,51,52,53,54,56,58,60,68,72,75,78]
+  },
+  XOM: {
+    labels: ["1990-01","1990-02","1990-03","1990-04","1990-05","1990-06","1990-07","1990-08","1990-09","1990-10","1990-11","1990-12"],
+    prices: [18,19,20,21,22,23,25,28,30,29,28,27]
+  },
+  RTX: {
+    labels: ["1990-01","1990-02","1990-03","1990-04","1990-05","1990-06","1990-07","1990-08","1990-09","1990-10","1990-11","1990-12"],
+    prices: [22,23,24,25,26,27,29,32,35,36,37,38]
+  },
+  CVX: {
+    labels: ["2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12"],
+    prices: [110,112,115,117,118,120,122,121,119,118,116,115]
+  }
+};
+
+/* ============================
+   EVENTOS
+============================ */
+
+const events = {
+  "911": {
+    name: "9/11 (2001)",
+    description: "Las aerolíneas sufrieron fuertes caídas mientras las empresas de defensa se beneficiaron.",
+    imageUrl: "https://gray-wtvy-prod.gtv-cdn.com/resizer/v2/DVHFD7D64VAIDBYTCAHOJLW57Q.jpg?auth=341ac9f4e9e68c0cfdd4da8e5cf294590eff3f37cfbfbb03b2a962720c4b44dd&width=1200&height=600&smart=true",
+    stocks: [
+      { symbol: "UAL", label: "United Airlines", sentiment: "Negative" },
+      { symbol: "DAL", label: "Delta Airlines", sentiment: "Negative" },
+      { symbol: "LMT", label: "Lockheed Martin", sentiment: "Positive" }
+    ]
+  },
+  "gulf": {
+    name: "Guerra del Golfo",
+    description: "Las petroleras y empresas de defensa se beneficiaron por el conflicto.",
+    imageUrl: "https://i.insider.com/60351670d92088001859179b?width=1200&format=jpeg",
+    stocks: [
+      { symbol: "XOM", label: "Exxon Mobil", sentiment: "Positive" },
+      { symbol: "RTX", label: "Raytheon", sentiment: "Positie" }
+    ]
+  },
+  "maduro": {
+    name: "Caso Maduro",
+    description: "Posible disrupción del mercado energético y del petróleo venezolano.",
+    imageUrl: "https://cubaenmiami.b-cdn.net/wp-content/uploads/2026/01/Maduro-y-su-esposa-arrestados.jpg",
+
+    stocks: [
+      { symbol: "XOM", label: "Exxon Mobil", sentiment: "Positive" },
+      { symbol: "CVX", label: "Chevron", sentiment: "Positive" }
+    ]
+  }
+};
+
+const charts = [];
+let currentEvent = "911";
+
+/* ============================
+   SIDEBAR
+============================ */
+
+function buildSidebar() {
+  const list = document.getElementById("eventList");
+  list.innerHTML = "";
+
+  for (const key in events) {
+    const btn = document.createElement("button");
+    btn.className = "event-btn" + (key === currentEvent ? " active" : "");
+    btn.textContent = events[key].name;
+    btn.onclick = () => {
+      currentEvent = key;
+      buildSidebar();
+      renderEvent();
+    };
+    list.appendChild(btn);
+  }
+}
+
+/* ============================
+   RENDER EVENT
+============================ */
+
+function renderEvent() {
+  charts.forEach(c => c.destroy());
+  charts.length = 0;
+
+  const e = events[currentEvent];
+  document.getElementById("eventName").textContent = e.name;
+  document.getElementById("eventDescription").textContent = e.description;
+
+  const cont = document.getElementById("chartsContainer");
+  cont.innerHTML = "";
+
+  for (const stock of e.stocks) {
+    const card = document.createElement("div");
+    card.innerHTML = `
+      <span class="tag ${stock.sentiment}">${stock.sentiment}</span>
+      <h3>${stock.label}</h3>
+      <canvas></canvas>
+    `;
+    cont.appendChild(card);
+
+    const data = localStockData[stock.symbol];
+    if (!data) continue;
+
+
+const img = document.getElementById("eventImage");
+
+if (e.imageUrl && e.imageUrl !== "") {
+  img.src = e.imageUrl;
+  img.style.display = "block";
+} else {
+  img.style.display = "none";
+}
+
+
+    const ctx = card.querySelector("canvas").getContext("2d");
+
+    const chart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: data.labels,
+        datasets: [{
+          data: data.prices,
+          borderWidth: 2,
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56,189,248,0.15)",
+          tension: 0.35,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+
+    charts.push(chart);
+  }
+}
+
+/* ============================
+   INIT
+============================ */
+
+document.addEventListener("DOMContentLoaded", () => {
+  buildSidebar();
+  renderEvent();
+});
+</script>
+
+</body>
+</html>
